@@ -12,6 +12,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var poller: StatusFilePoller!
     private var windowController: FloatingWindowController!
     private var statusItem: NSStatusItem!
+    private var settingsWindow: NSWindow?
     private var pollerCancellable: AnyCancellable?
     let stateHolder = WidgetStateHolder()
 
@@ -47,7 +48,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         hosting.wantsLayer = true
         hosting.layer?.backgroundColor = .clear
 
-        windowController.onRightClick = { [weak self] in self?.showContextMenu() }
         windowController.setContentView(hosting)
         windowController.show()
     }
@@ -56,22 +56,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func setupMenuBar() {
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
+        print("[CTL] statusItem created, button=\(String(describing: statusItem.button))")
         if let button = statusItem.button {
-            button.image = menuBarImage(for: .offline)
+            let img = menuBarImage(for: .offline)
+            print("[CTL] image size=\(img.size) isValid=\(img.isValid)")
+            button.image = img
             button.toolTip = "Claude Traffic Light"
-            button.action = #selector(statusItemClicked(_:))
-            button.target = self
-            button.sendAction(on: [.leftMouseUp, .rightMouseUp])
         }
-    }
-
-    @objc private func statusItemClicked(_ sender: NSStatusBarButton) {
-        guard let event = NSApp.currentEvent else { return }
-        if event.type == .rightMouseUp || event.modifierFlags.contains(.control) {
-            showContextMenu()
-        } else {
-            toggleWidget()
-        }
+        let menu = NSMenu()
+        menu.delegate = self
+        statusItem.menu = menu
+        print("[CTL] menu assigned")
     }
 
     private func updateMenuBarIcon(state: WidgetState) {
@@ -80,25 +75,32 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func menuBarImage(for state: WidgetState) -> NSImage {
-        let size = NSSize(width: 18, height: 18)
-        let image = NSImage(size: size)
-        image.lockFocus()
-        let color = NSColor(cgColor: state.color.cgColor ?? CGColor(gray: 0.5, alpha: 1))
-            ?? .gray
-        color.setFill()
-        let isCircle = state != .offline
-        let rect = NSRect(x: 2, y: 2, width: 14, height: 14)
-        let path = isCircle
-            ? NSBezierPath(ovalIn: rect)
-            : NSBezierPath(roundedRect: rect, xRadius: 2, yRadius: 2)
-        path.fill()
-        image.unlockFocus()
-        return image
+        let cfg = NSImage.SymbolConfiguration(pointSize: 12, weight: .medium)
+        let name: String
+        switch state {
+        case .idle:     name = "circle.fill"
+        case .thinking: name = "circle.dotted"
+        case .pending:  name = "exclamationmark.circle.fill"
+        case .offline:  name = "circle"
+        }
+        if let sf = NSImage(systemSymbolName: name, accessibilityDescription: state.label)?
+            .withSymbolConfiguration(cfg) {
+            sf.isTemplate = true
+            return sf
+        }
+        // fallback: plain filled circle
+        let img = NSImage(size: NSSize(width: 16, height: 16), flipped: false) { _ in
+            NSColor.labelColor.setFill()
+            NSBezierPath(ovalIn: NSRect(x: 2, y: 2, width: 12, height: 12)).fill()
+            return true
+        }
+        img.isTemplate = true
+        return img
     }
 
     // MARK: - Context Menu
 
-    func showContextMenu() {
+    private func buildMenu() -> NSMenu {
         let menu = NSMenu()
 
         let toggleItem = NSMenuItem(
@@ -142,9 +144,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let quitItem = NSMenuItem(title: "Quit Claude Traffic Light", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         menu.addItem(quitItem)
 
-        if let button = statusItem.button {
-            menu.popUp(positioning: nil, at: NSPoint(x: 0, y: button.bounds.height + 4), in: button)
-        }
+        return menu
     }
 
     // MARK: - Actions
@@ -166,12 +166,31 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     @objc private func openSettings() {
-        NSApp.sendAction(Selector(("showSettingsWindow:")), to: nil, from: nil)
+        if settingsWindow == nil {
+            let view = SettingsView().environmentObject(settings)
+            let hosting = NSHostingController(rootView: view)
+            let win = NSWindow(contentViewController: hosting)
+            win.title = "Settings"
+            win.styleMask = [.titled, .closable]
+            win.isReleasedWhenClosed = false
+            settingsWindow = win
+        }
+        settingsWindow?.center()
+        settingsWindow?.makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps: true)
     }
 
     @objc private func resetPosition() {
         windowController.resetPosition()
+    }
+}
+
+extension AppDelegate: NSMenuDelegate {
+    func menuWillOpen(_ menu: NSMenu) {
+        menu.removeAllItems()
+        for item in buildMenu().items {
+            menu.addItem(item)
+        }
     }
 }
 
