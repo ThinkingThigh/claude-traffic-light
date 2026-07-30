@@ -2,6 +2,8 @@
 
 A macOS floating desktop widget that visualizes [Claude Code](https://claude.ai/code) activity as a traffic light — so you can glance at the corner of your screen and know exactly what Claude is doing without watching the terminal.
 
+[中文文档](README_CN.md)
+
 ## States
 
 | Light | Color | Meaning |
@@ -64,7 +66,7 @@ Open `ClaudeTrafficLight.app`. A small traffic light widget will appear on scree
 
 ## Settings
 
-Right-click the widget (or use the menu bar icon) to open Settings:
+Click the menu bar icon and select **Settings…** to open the preferences panel:
 
 | Setting | Default | Description |
 |---------|---------|-------------|
