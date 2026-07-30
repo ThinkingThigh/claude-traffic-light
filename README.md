@@ -31,7 +31,11 @@ Claude Code hook → update_status.sh → ~/.claude_widget/status.json → Swift
 
 ## Installation
 
-### 1. Build the app
+### Option A: Download the DMG (recommended)
+
+Download [ClaudeTrafficLight.dmg](ClaudeTrafficLight.dmg), open it, and drag `ClaudeTrafficLight.app` to `/Applications`.
+
+### Option B: Build from source
 
 Open `ClaudeTrafficLight/ClaudeTrafficLight.xcodeproj` in Xcode and build (`⌘B`). Copy the resulting `ClaudeTrafficLight.app` to `/Applications`.
 

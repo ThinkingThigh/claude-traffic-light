@@ -29,7 +29,11 @@ Claude Code Hook → update_status.sh → ~/.claude_widget/status.json → Swift
 
 ## 安装步骤
 
-### 1. 构建应用
+### 方式 A：下载安装包（推荐）
+
+下载 [ClaudeTrafficLight.dmg](ClaudeTrafficLight.dmg)，打开后将 `ClaudeTrafficLight.app` 拖入 `/Applications` 即可。
+
+### 方式 B：从源码构建
 
 用 Xcode 打开 `ClaudeTrafficLight/ClaudeTrafficLight.xcodeproj`，按 `⌘B` 构建。将生成的 `ClaudeTrafficLight.app` 复制到 `/Applications`。
 
